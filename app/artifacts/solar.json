@@ -1,0 +1,32 @@
+{
+  "scale": {
+    "method": "SolarNet Scale ×3",
+    "seeds": [
+      13,
+      37,
+      73
+    ],
+    "threshold": 0.33,
+    "params": 448419,
+    "n_train": 154,
+    "epochs": [
+      38,
+      28,
+      20
+    ],
+    "augmentation": "flips, gain, contrast, zoom"
+  },
+  "compact": {
+    "method": "SolarNet Compact",
+    "seeds": [
+      13
+    ],
+    "threshold": 0.67,
+    "params": 15509,
+    "n_train": 154,
+    "epochs": [
+      34
+    ],
+    "augmentation": "flips, gain, contrast, zoom"
+  }
+}

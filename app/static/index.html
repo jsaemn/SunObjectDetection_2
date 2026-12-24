@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Solar Lab — Сегментация корональных дыр</title>
+    <link rel="icon" href="/static/sun.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link
+      rel="preload"
+      href="/static/vendor/onest-cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/static/vendor/gsap.min.js" defer></script>
+    <script type="module" src="/static/main.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 7 0 0 1 16 0" />
+      </symbol>
+      <symbol id="upload" viewBox="0 0 24 24">
+        <path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v13m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" /></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="layers" viewBox="0 0 24 24">
+        <path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="date" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18" />
+      </symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></symbol>
+      <symbol id="time" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.3" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#analysis"
+          ><img src="/static/sun.svg" width="34" height="34" alt="" />Solar Lab</a
+        >
+        <nav aria-label="Разделы">
+          <a href="#analysis">Анализ</a><a href="#comparison">Сравнение</a>
+          <a href="#experiments">Эксперименты</a><a href="#history">История</a>
+        </nav>
+        <a class="api" href="/docs" target="_blank" rel="noopener"
+          >API <svg><use href="#external" /></svg
+        ></a>
+        <button id="access">
+          <svg><use href="#user" /></svg><span>Войти</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="error" role="alert" hidden></div>
+      <section id="analysis" hidden>
+        <div class="heading">
+          <h1 class="ts-title">Сегментация корональных&nbsp;дыр</h1>
+          <button id="uploadOpen" aria-label="Загрузить снимок">
+            <svg><use href="#upload" /></svg><span>Загрузить снимок</span>
+          </button>
+        </div>
+        <div class="workspace ts-proof">
+          <div id="viewer" class="viewer">
+            <div class="stage">
+              <canvas
+                id="solar"
+                width="1024"
+                height="1024"
+                aria-label="Солнечный диск и контуры корональных дыр"
+              ></canvas>
+              <div class="overlay top">
+                <div class="observation">
+                  <b id="instrument">SDO / AIA</b>
+                  <span id="moment"></span>
+                </div>
+                <div class="bands" role="group" aria-label="Канал для отображения">
+                  <button data-wave="193" aria-pressed="true">
+                    <canvas width="42" height="42" aria-hidden="true"></canvas>193 Å
+                  </button>
+                  <button data-wave="211" aria-pressed="false">
+                    <canvas width="42" height="42" aria-hidden="true"></canvas>211 Å
+                  </button>
+                </div>
+              </div>
+              <div class="overlay bottom">
+                <div class="legend" id="contourKey">
+                  <label><input id="prediction" type="checkbox" checked />Модель</label>
+                  <label id="refLabel"><input id="reference" type="checkbox" checked />SWPC</label>
+                </div>
+                <div id="errorKey" class="legend" hidden>
+                  <span>Совпало</span><span>Лишнее</span><span>Пропуск</span>
+                </div>
+                <div class="magnify">
+                  <button id="layerSwitch" class="icon" aria-label="Показать ошибки" aria-pressed="false">
+                    <svg><use href="#layers" /></svg>
+                  </button>
+                  <button id="zoomOut" class="icon" aria-label="Уменьшить" disabled>
+                    <svg><use href="#minus" /></svg>
+                  </button>
+                  <button id="zoomReset" aria-label="Сбросить масштаб" title="Сбросить масштаб">1×</button>
+                  <button id="zoomIn" class="icon" aria-label="Увеличить">
+                    <svg><use href="#plus" /></svg>
+                  </button>
+                  <button
+                    id="expandView"
+                    class="icon"
+                    aria-label="Развернуть снимок"
+                    title="Развернуть снимок"
+                  >
+                    <svg><use href="#expand" /></svg>
+                  </button>
+                </div>
+              </div>
+              <span id="loading" role="status">Загружаем снимок…</span>
+            </div>
+            <div id="archive">
+              <div class="daypicker">
+                <button type="button" id="prev" class="icon" aria-label="Предыдущий снимок">
+                  <svg class="left"><use href="#arrow" /></svg>
+                </button>
+                <div class="dateField">
+                  <svg><use href="#date" /></svg>
+                  <select id="day" aria-label="Дата наблюдения"></select>
+                </div>
+                <button type="button" id="next" class="icon" aria-label="Следующий снимок">
+                  <svg><use href="#arrow" /></svg>
+                </button>
+              </div>
+              <div class="scrub">
+                <span id="timelineHint" class="sr"></span>
+                <div id="ticks" aria-hidden="true"></div>
+                <input type="range" min="0" max="57" aria-label="Снимок в архиве" step="1" id="timeline" />
+                <div class="rangeEnds">
+                  <span id="firstDay"></span><output id="position" for="timeline"></output
+                  ><span id="lastDay"></span>
+                </div>
+              </div>
+            </div>
+            <div id="ownImage" hidden>
+              <span id="filename"></span>
+              <button type="button" id="removeFile">
+                <svg><use href="#close" /></svg>К архиву
+              </button>
+            </div>
+          </div>
+          <aside class="card">
+            <form class="controls" id="configure">
+              <div class="row">
+                <h2>Параметры</h2>
+                <button
+                  class="icon flat"
+                  type="button"
+                  id="resetParams"
+                  aria-label="Сбросить параметры"
+                  title="Сбросить параметры"
+                >
+                  <svg><use href="#reset" /></svg>
+                </button>
+              </div>
+              <div>
+                <label for="network">Модель</label>
+                <select id="network" aria-describedby="modelHint"></select>
+                <span id="modelHint"></span>
+              </div>
+              <div>
+                <div class="row">
+                  <label for="threshold">Порог вероятности</label>
+                  <output id="cutoff" for="threshold"></output>
+                </div>
+                <input id="threshold" type="range" min="0.01" max="0.99" step="0.01" />
+              </div>
+              <button class="primary ts-button" id="run">
+                <svg><use href="#play" /></svg><span id="runLabel">Запустить анализ</span>
+              </button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="row">
+                <h2>Результат</h2>
+                <span class="time"
+                  ><svg><use href="#time" /></svg><span id="duration">—</span></span
+                >
+              </div>
+              <span id="applied"></span>
+              <div id="measures" class="measures"></div>
+              <button id="difference" type="button" aria-pressed="false" aria-controls="solar">
+                <svg><use href="#layers" /></svg><span>Показать ошибки</span>
+              </button>
+              <button id="save">
+                <svg><use href="#download" /></svg>Скачать маску PNG
+              </button>
+            </div>
+          </aside>
+        </div>
+        <div class="note">
+          <svg><use href="#info" /></svg><span id="caption"></span>
+        </div>
+      </section>
+      <section id="comparison" hidden>
+        <div class="heading">
+          <h1>Сравнение моделей</h1>
+          <span class="dataset">CHASM-SWPC 2024</span>
+        </div>
+        <div class="card report">
+          <div class="row choices">
+            <div>
+              <label for="metric">Метрика</label
+              ><select id="metric"></select>
+            </div>
+            <div>
+              <label for="split">Выборка</label
+              ><select id="split">
+                <option value="test">Тест · 58 дат</option>
+                <option value="val">Валидация · 55 дат</option>
+              </select>
+            </div>
+          </div>
+          <div class="rankHead">
+            <span>Метод</span><span id="direction"></span><span>Значение</span><span>Δ к U-Net</span>
+          </div>
+          <div id="ranking" aria-live="polite"></div>
+          <p id="interpretation"></p>
+        </div>
+        <p>
+          Для одиночных сетей указаны среднее и стандартное отклонение по трём запускам. SolarNet Scale ×3
+          усредняет карты вероятностей трёх сетей перед применением порога.
+          <a href="#experiments">Посмотреть запуски</a>
+        </p>
+      </section>
+      <section id="experiments" hidden>
+        <div class="heading">
+          <h1>Эксперименты</h1>
+          <button class="primary" id="trialOpen">Проверить порог</button>
+        </div>
+        <div class="card report">
+          <div class="row choices">
+            <h2>CHASM-SWPC 2024</h2>
+            <select id="kind" aria-label="Тип эксперимента">
+              <option value="">Все запуски</option>
+              <option value="benchmark">Исходные модели</option>
+              <option value="threshold">Проверка порога</option>
+            </select>
+          </div>
+          <div id="runs"></div>
+        </div>
+      </section>
+      <section id="history" hidden>
+        <div class="heading">
+          <h1>История анализа</h1>
+          <button id="clear">Очистить историю</button>
+        </div>
+        <div class="card report">
+          <div id="stats" class="measures"></div>
+          <div id="records"></div>
+        </div>
+        <p>
+          В таблице указано время вычисления маски и метрик. Квантили вверху учитывают также разбор запроса
+          и подготовку ответа. Сервис сохраняет параметры запуска и результаты измерений. Загруженные файлы
+          в базе не хранятся.
+        </p>
+      </section>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="row">
+        <h2 id="modalTitle"></h2>
+        <button class="flat icon" id="cancel" aria-label="Закрыть">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+      <div role="alert" id="dialogError" hidden></div>
+    </dialog>
+  </body>
+</html>
