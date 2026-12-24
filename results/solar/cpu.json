@@ -1,0 +1,22 @@
+{
+  "machine": "arm64",
+  "platform": "Darwin",
+  "onnxruntime": "1.23.2",
+  "threads": 1,
+  "warmup": 5,
+  "pairs": 113,
+  "milliseconds": {
+    "unet": {
+      "median": 21.286666,
+      "p95": 22.4926754
+    },
+    "compact": {
+      "median": 3.005583,
+      "p95": 3.1570582
+    },
+    "scale": {
+      "median": 187.510875,
+      "p95": 220.58253379999996
+    }
+  }
+}
